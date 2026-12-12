@@ -1,0 +1,139 @@
+name: Bootstrap Laravel Backend
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/bootstrap-laravel.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: laravel-backend-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    if: ${{ !hashFiles('Backend/artisan') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          extensions: bcmath, ctype, curl, dom, fileinfo, intl, mbstring, openssl, pcntl, pdo_pgsql, redis, tokenizer, xml, zip
+          coverage: none
+
+      - name: Create Laravel 13 application
+        run: composer create-project laravel/laravel Backend '^13.0' --no-interaction --prefer-dist
+
+      - name: Install AioBill backend dependencies
+        working-directory: Backend
+        run: |
+          composer require laravel/sanctum laravel/reverb predis/predis league/flysystem-aws-s3-v3 --no-interaction
+          php artisan install:api --no-interaction
+          php artisan install:broadcasting --reverb --no-interaction
+          composer validate --no-check-publish
+
+      - name: Prepare AioBill module structure
+        run: |
+          mkdir -p Backend/app/Modules/{Core,Workspaces,Users,Permissions,Accounting,Contacts,Sales,Purchases,Payments,FinancialAccounts,Banks,Checks,Inventory,Products,Pricing,Reports,PersonalAccounting,Storage,Sync,Notifications,Integrations,AI}
+          mkdir -p Backend/app/Modules/Industries/{Retail,Exchange,Gold,Supermarket,Services,RealEstate,Vehicles,Insurance,Pharmacy,Restaurant,BuildingMaterials,Clinic}
+          mkdir -p Infrastructure/{Nginx,PHP,Redis,PostgreSQL,Systemd}
+          find Backend/app/Modules Infrastructure -type d -empty -exec sh -c 'touch "$1/.gitkeep"' _ {} \;
+
+      - name: Configure PostgreSQL and Redis defaults
+        working-directory: Backend
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('.env.example')
+          text = p.read_text()
+          replacements = {
+              'DB_CONNECTION=sqlite': 'DB_CONNECTION=pgsql',
+              '# DB_HOST=127.0.0.1': 'DB_HOST=127.0.0.1',
+              '# DB_PORT=3306': 'DB_PORT=5432',
+              '# DB_DATABASE=laravel': 'DB_DATABASE=aiobill',
+              '# DB_USERNAME=root': 'DB_USERNAME=aiobill',
+              '# DB_PASSWORD=': 'DB_PASSWORD=',
+              'QUEUE_CONNECTION=database': 'QUEUE_CONNECTION=redis',
+              'CACHE_STORE=database': 'CACHE_STORE=redis',
+              'SESSION_DRIVER=database': 'SESSION_DRIVER=redis',
+          }
+          for old, new in replacements.items():
+              text = text.replace(old, new)
+          if 'REDIS_CLIENT=' not in text:
+              text += '\nREDIS_CLIENT=phpredis\n'
+          p.write_text(text)
+          PY
+
+      - name: Add Backend setup guide
+        run: |
+          cat > Backend/README-AioBill.md <<'EOF'
+          # AioBill Backend
+
+          Laravel 13 API backend for AioBill.
+
+          ## Stack
+          - PHP 8.3+
+          - Laravel 13
+          - PostgreSQL
+          - Redis (cache, queue, session)
+          - Laravel Sanctum
+          - Laravel Reverb
+          - S3-compatible filesystem adapter
+
+          ## Local setup
+          ```bash
+          cp .env.example .env
+          composer install
+          php artisan key:generate
+          php artisan migrate
+          php artisan serve
+          ```
+
+          Configure PostgreSQL and Redis credentials in `.env` before migrating.
+          The web server document root must point to `Backend/public`.
+
+          ## AioBill modules
+          Domain modules live in `app/Modules`. Keep HTTP controllers thin and place use cases,
+          domain rules and infrastructure adapters inside their owning modules. Financial
+          operations must be transactional and posted financial records must be immutable;
+          corrections use reversal/adjustment entries.
+
+          This is the framework bootstrap only. Business modules and their migrations are
+          implemented incrementally against the specifications in the repository's `Docs`.
+          EOF
+
+      - name: Verify Laravel application
+        working-directory: Backend
+        run: |
+          php artisan --version
+          php artisan about --only=environment
+          test -f composer.lock
+          test -f routes/api.php
+          test -f config/broadcasting.php
+          test -f config/reverb.php
+
+      - name: Commit generated Laravel application
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Backend Infrastructure
+          if git diff --cached --quiet; then
+            echo "No generated files to commit."
+            exit 0
+          fi
+          git commit -m "Install Laravel 13 backend scaffold"
+          git push
