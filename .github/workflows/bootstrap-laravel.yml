@@ -17,7 +17,6 @@ concurrency:
 
 jobs:
   bootstrap:
-    if: ${{ !hashFiles('Backend/artisan') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -36,7 +35,12 @@ jobs:
           coverage: none
 
       - name: Create Laravel 13 application
-        run: composer create-project laravel/laravel Backend '^13.0' --no-interaction --prefer-dist
+        run: |
+          if [ ! -f Backend/artisan ]; then
+            composer create-project laravel/laravel Backend '^13.0' --no-interaction --prefer-dist
+          else
+            echo 'Laravel application already exists; skipping project creation.'
+          fi
 
       - name: Install AioBill backend dependencies
         working-directory: Backend
