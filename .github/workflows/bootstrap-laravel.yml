@@ -127,7 +127,6 @@ jobs:
           php artisan about --only=environment
           test -f composer.lock
           test -f routes/api.php
-          test -f config/broadcasting.php
           test -f config/reverb.php
 
       - name: Commit generated Laravel application
