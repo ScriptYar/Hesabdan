@@ -47,7 +47,7 @@ jobs:
         run: |
           composer require laravel/sanctum laravel/reverb predis/predis league/flysystem-aws-s3-v3 --no-interaction
           php artisan install:api --no-interaction
-          php artisan install:broadcasting --reverb --no-interaction
+          php artisan vendor:publish --tag=reverb-config --force
           composer validate --no-check-publish
 
       - name: Prepare AioBill module structure
