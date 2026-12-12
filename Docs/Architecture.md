@@ -59,6 +59,13 @@ AioBill یک سامانه جامع مدیریت کسب‌وکار و حسابد�
 AioBill/
 ├── Apps/
 │   ├── Web/                  # SvelteKit و پنل وب
+│   │   ├── src/
+│   │   │   ├── routes/
+│   │   │   ├── lib/
+│   │   │   └── app.css
+│   │   ├── package.json
+│   │   ├── svelte.config.js
+│   │   └── vite.config.ts
 │   ├── Mobile/               # اپلیکیشن‌های Android و iOS در فاز مربوط
 │   └── Desktop/              # اپلیکیشن‌های Windows، Linux و macOS در فاز مربوط
 ├── Backend/
