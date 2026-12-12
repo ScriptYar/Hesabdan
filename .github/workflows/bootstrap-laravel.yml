@@ -54,8 +54,7 @@ jobs:
         run: |
           mkdir -p Backend/app/Modules/{Core,Workspaces,Users,Permissions,Accounting,Contacts,Sales,Purchases,Payments,FinancialAccounts,Banks,Checks,Inventory,Products,Pricing,Reports,PersonalAccounting,Storage,Sync,Notifications,Integrations,AI}
           mkdir -p Backend/app/Modules/Industries/{Retail,Exchange,Gold,Supermarket,Services,RealEstate,Vehicles,Insurance,Pharmacy,Restaurant,BuildingMaterials,Clinic}
-          mkdir -p Infrastructure/{Nginx,PHP,Redis,PostgreSQL,Systemd}
-          find Backend/app/Modules Infrastructure -type d -empty -exec sh -c 'touch "$1/.gitkeep"' _ {} \;
+          find Backend/app/Modules -type d -empty -exec sh -c 'touch "$1/.gitkeep"' _ {} \;
 
       - name: Configure PostgreSQL and Redis defaults
         working-directory: Backend
@@ -133,7 +132,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Backend Infrastructure
+          git add Backend
           if git diff --cached --quiet; then
             echo "No generated files to commit."
             exit 0
