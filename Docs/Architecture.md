@@ -102,12 +102,6 @@ AioBill/
 │   ├── routes/
 │   ├── tests/
 │   └── ...
-├── Infrastructure/
-│   ├── Nginx/
-│   ├── PHP/
-│   ├── Redis/
-│   ├── PostgreSQL/
-│   └── Systemd/
 ├── Docs/
 └── README.md
 ```
